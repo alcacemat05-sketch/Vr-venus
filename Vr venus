@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quest OS VR - Apps & Config</title>
+
+  <!-- A-Frame VR Framework -->
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
+  <!-- MediaPipe Hands (Seguimiento de Manos sin IA generativa) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    body { margin: 0; overflow: hidden; background-color: #000; }
+    #webcam { position: absolute; width: 1px; height: 1px; opacity: 0; z-index: -1; }
+    #status {
+      position: absolute; top: 10px; left: 10px; z-index: 999;
+      color: #00f2fe; font-family: monospace; font-size: 13px;
+      background: rgba(0,0,0,0.7); padding: 8px 12px; border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="status">Iniciando cámara y seguimiento de manos...</div>
+  <video id="webcam" autoplay playsinline></video>
+
+  <a-scene embedded vr-mode-ui="enabled: true">
+    
+    <!-- Luz Ambiental (Modificable en Ajustes) -->
+    <a-entity id="ambientLight" light="type: ambient; color: #FFF; intensity: 0.8"></a-entity>
+
+    <!-- Cursor 3D verde fluorescente guiado por la mano -->
+    <a-sphere id="handCursor" radius="0.035" color="#00FFCC" position="0 0 -2"></a-sphere>
+
+    <!-- PANTALLA PRINCIPAL FLOTANTE (ESTILO META QUEST OS) -->
+    <a-entity id="mainPanel" position="0 1.3 -2.2">
+      
+      <!-- Fondo del Panel Principal -->
+      <a-plane width="3.4" height="2.2" color="#12131C" opacity="0.9" radius="0.1">
+        <!-- Borde estético -->
+        <a-plane width="3.42" height="2.22" position="0 0 -0.01" color="#00f2fe" opacity="0.3"></a-plane>
+      </a-plane>
+
+      <!-- Encabezado / Barra Superior -->
+      <a-plane position="0 0.85 0.01" width="3.2" height="0.3" color="#1C1E2D" opacity="0.9">
+        <a-text value="Meta Quest OS - Menú Principal" align="center" color="#FFFFFF" width="3.5"></a-text>
+      </a-plane>
+
+      <!-- SECCIÓN 1: APLICACIONES -->
+      <a-text value="APLICACIONES" position="-1.4 0.5 0.01" color="#8888AA" width="3"></a-text>
+
+      <!-- Botón Google -->
+      <a-plane id="btn-google" class="btn" position="-1.0 0.15 0.02" width="0.8" height="0.55" color="#4285F4">
+        <a-text value="Google" align="center" position="0 0.1 0.01" color="#FFF" width="3.5"></a-text>
+        <a-text id="txt-google" value="Mantener 4s" align="center" position="0 -0.15 0.01" color="#EEE" width="2.2"></a-text>
+      </a-plane>
+
+      <!-- Botón YouTube -->
+      <a-plane id="btn-youtube" class="btn" position="0 0.15 0.02" width="0.8" height="0.55" color="#FF0000">
+        <a-text value="YouTube" align="center" position="0 0.1 0.01" color="#FFF" width="3.5"></a-text>
+        <a-text id="txt-youtube" value="Mantener 4s" align="center" position="0 -0.15 0.01" color="#EEE" width="2.2"></a-text>
+      </a-plane>
+
+      <!-- Botón TikTok -->
+      <a-plane id="btn-tiktok" class="btn" position="1.0 0.15 0.02" width="0.8" height="0.55" color="#000000">
+        <a-text value="TikTok" align="center" position="0 0.1 0.01" color="#00f2fe" width="3.5"></a-text>
+        <a-text id="txt-tiktok" value="Mantener 4s" align="center" position="0 -0.15 0.01" color="#EEE" width="2.2"></a-text>
+      </a-plane>
+
+
+      <!-- SECCIÓN 2: CONFIGURACIÓN Y AJUSTES -->
+      <a-plane position="0 -0.5 0.01" width="3.2" height="0.7" color="#1A1B26" opacity="0.95">
+        <a-text value="CONFIGURACIÓN" position="-1.4 0.22 0.01" color="#8888AA" width="3"></a-text>
+
+        <!-- Configuración: Tiempo de Detección -->
+        <a-text value="Tiempo Clic:" position="-1.4 -0.05 0.01" color="#FFF" width="2.8"></a-text>
+        
+        <a-plane id="btn-time-2" class="btn" position="-0.4 -0.05 0.02" width="0.4" height="0.25" color="#2B2D42">
+          <a-text value="2s" align="center" position="0 0 0.01" color="#FFF" width="2.5"></a-text>
+        </a-plane>
+        
+        <a-plane id="btn-time-4" class="btn" position="0.1 -0.05 0.02" width="0.4" height="0.25" color="#00F2FE">
+          <a-text value="4s" align="center" position="0 0 0.01" color="#000" width="2.5"></a-text>
+        </a-plane>
+
+        <a-plane id="btn-time-6" class="btn" position="0.6 -0.05 0.02" width="0.4" height="0.25" color="#2B2D42">
+          <a-text value="6s" align="center" position="0 0 0.01" color="#FFF" width="2.5"></a-text>
+        </a-plane>
+
+        <!-- Configuración: Brillo de la Escena -->
+        <a-plane id="btn-bright" class="btn" position="1.2 -0.05 0.02" width="0.5" height="0.25" color="#3A3D52">
+          <a-text id="txt-bright" value="Brillo: 80%" align="center" position="0 0 0.01" color="#FFF" width="2"></a-text>
+        </a-plane>
+      </a-plane>
+
+    </a-entity>
+
+    <!-- Cámara de Escena -->
+    <a-entity id="cameraRig" position="0 1.6 0">
+      <a-camera look-controls></a-camera>
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+    const videoElement = document.getElementById('webcam');
+    const handCursor = document.getElementById('handCursor');
+    const statusText = document.getElementById('status');
+    const ambientLight = document.getElementById('ambientLight');
+
+    // Variables de configuración de la app
+    let requiredHoverTime = 4.0; // Segundos predeterminados
+    let currentBrightness = 0.8;
+
+    // Enlaces de las Apps
+    const appUrls = {
+      'btn-google': 'https://www.google.com',
+      'btn-youtube': 'https://www.youtube.com',
+      'btn-tiktok': 'https://www.tiktok.com'
+    };
+
+    let hoverState = { btnId: null, startTime: null };
+
+    // Lista de botones interactivos y sus posiciones relativas
+    const interactiveButtons = [
+      { id: 'btn-google', x: -1.0, y: 1.45, w: 0.4, h: 0.28 },
+      { id: 'btn-youtube', x: 0.0, y: 1.45, w: 0.4, h: 0.28 },
+      { id: 'btn-tiktok', x: 1.0, y: 1.45, w: 0.4, h: 0.28 },
+      { id: 'btn-time-2', x: -0.4, y: 0.8, w: 0.2, h: 0.12 },
+      { id: 'btn-time-4', x: 0.1, y: 0.8, w: 0.2, h: 0.12 },
+      { id: 'btn-time-6', x: 0.6, y: 0.8, w: 0.2, h: 0.12 },
+      { id: 'btn-bright', x: 1.2, y: 0.8, w: 0.25, h: 0.12 }
+    ];
+
+    // Configuración de MediaPipe Hands
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 1,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.6,
+      minTrackingConfidence: 0.6
+    });
+
+    hands.onResults(onHandResults);
+
+    // Iniciar cámara trasera
+    const camera = new Camera(videoElement, {
+      onFrame: async () => { await hands.send({ image: videoElement }); },
+      facingMode: 'environment',
+      width: 640, height: 480
+    });
+    camera.start();
+
+    // Procesar posición del Dedo Índice
+    function onHandResults(results) {
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        statusText.innerText = "Mano en pantalla. Apunta hacia una opción.";
+        
+        const indexTip = results.multiHandLandmarks[0][8];
+
+        // Mapeo 2D cámara -> 3D VR Space
+        const x3D = (0.5 - indexTip.x) * 3.6;
+        const y3D = (0.5 - indexTip.y) * 2.4 + 1.3;
+        const z3D = -2.15;
+
+        handCursor.setAttribute('position', `${x3D} ${y3D} ${z3D}`);
+        checkInteractions(x3D, y3D);
+      } else {
+        statusText.innerText = "Buscando mano...";
+        resetHover();
+      }
+    }
+
+    // Evaluar posición del cursor con los botones
+    function checkInteractions(x, y) {
+      let hoveredBtn = null;
+
+      for (let btn of interactiveButtons) {
+        if (Math.abs(x - btn.x) < btn.w && Math.abs(y - btn.y) < btn.h) {
+          hoveredBtn = btn;
+          break;
+        }
+      }
+
+      if (hoveredBtn) {
+        const now = Date.now();
+        if (hoverState.btnId !== hoveredBtn.id) {
+          hoverState.btnId = hoveredBtn.id;
+          hoverState.startTime = now;
+        } else {
+          const elapsed = (now - hoverState.startTime) / 1000;
+          const remaining = (requiredHoverTime - elapsed).toFixed(1);
+
+          if (remaining > 0) {
+            updateButtonLabel(hoveredBtn.id, `${remaining}s`);
+          } else {
+            // Acción completada tras los segundos configurados
+            executeAction(hoveredBtn.id);
+            resetHover();
+          }
+        }
+      } else {
+        resetHover();
+      }
+    }
+
+    // Acciones al presionar botones
+    function executeAction(id) {
+      if (appUrls[id]) {
+        statusText.innerText = `Abriendo ${id}...`;
+        window.location.href = appUrls[id];
+      } else if (id.startsWith('btn-time-')) {
+        // Cambiar tiempo del temporizador
+        const timeVal = parseInt(id.replace('btn-time-', ''));
+        requiredHoverTime = timeVal;
+
+        document.getElementById('btn-time-2').setAttribute('color', timeVal === 2 ? '#00F2FE' : '#2B2D42');
+        document.getElementById('btn-time-4').setAttribute('color', timeVal === 4 ? '#00F2FE' : '#2B2D42');
+        document.getElementById('btn-time-6').setAttribute('color', timeVal === 6 ? '#00F2FE' : '#2B2D42');
+        statusText.innerText = `Tiempo de interacción cambiado a ${timeVal} segundos.`;
+      } else if (id === 'btn-bright') {
+        // Ajustar brillo
+        currentBrightness = currentBrightness >= 1.0 ? 0.4 : currentBrightness + 0.2;
+        ambientLight.setAttribute('light', 'intensity', currentBrightness);
+        document.getElementById('txt-bright').setAttribute('value', `Brillo: ${Math.round(currentBrightness * 100)}%`);
+      }
+    }
+
+    function updateButtonLabel(id, text) {
+      if (id === 'btn-google') document.getElementById('txt-google').setAttribute('value', text);
+      if (id === 'btn-youtube') document.getElementById('txt-youtube').setAttribute('value', text);
+      if (id === 'btn-tiktok') document.getElementById('txt-tiktok').setAttribute('value', text);
+    }
+
+    function resetHover() {
+
+
+
+
+
+
+
+
+
+
+
+hoverState.btnId = null;
+      hoverState.startTime = null;
+      document.getElementById('txt-google').setAttribute('value', `Mantener ${requiredHoverTime}s`);
+      document.getElementById('txt-youtube').setAttribute('value', `Mantener ${requiredHoverTime}s`);
+      document.getElementById('txt-tiktok').setAttribute('value', `Mantener ${requiredHoverTime}s`);
+    }
+  </script>
+</body>
+</html>
+
